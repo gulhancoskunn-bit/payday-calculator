@@ -109,6 +109,11 @@ details summary{font-size:14px;color:var(--ink2);cursor:pointer;margin-top:6px}
     <div class="add" style="grid-template-columns:1fr 92px"><input id="an" placeholder="Fun money (on purpose)"><input id="aa" inputmode="decimal" placeholder="$ 0.00"></div>
     <button class="btn line" id="addAside">Add</button>
   </div>
+  <div class="card" id="saveHint" style="display:none;background:var(--mint);border:none">
+    <p style="font-weight:700">Keep your setup safe</p>
+    <p class="note">Your bills live on this phone. Save a recovery link once, so you never type them again.</p>
+    <button class="btn small soft" id="lnk2">Save my setup as a link</button>
+  </div>
 </section>
 
 <!-- ============ START AGAIN ============ -->
@@ -141,7 +146,9 @@ details summary{font-size:14px;color:var(--ink2);cursor:pointer;margin-top:6px}
   <div class="card">
     <span class="chip c-pine">Your data</span>
     <p class="note" style="margin-top:0">Everything stays on this phone. Nothing is sent anywhere. Tip: add this page to your Home Screen so your phone keeps it.</p>
-    <button class="btn small soft" id="exp">Save a backup file</button>
+    <button class="btn small soft" id="lnk">Save my setup as a link</button>
+    <button class="btn small line" id="exp">Save a backup file</button>
+    <p class="note" id="lnkNote">The link holds your bills and jars inside itself. Bookmark it or text it to yourself: opening it puts everything back, on any phone. It is never sent to us.</p>
     <label class="btn small line" style="display:inline-block;margin-top:8px">Load a backup<input type="file" id="imp" accept="application/json,.json" hidden></label>
     <button class="btn small line" id="wipe">Clear everything</button>
   </div>
@@ -242,6 +249,7 @@ function render() {
     $("out2").innerHTML = resultHTML(safe, days, {next: nice(r1), where: "Start here again, then your next empty Payday Plan",
       lines: [["In the account today", "$" + fmt(bal)], ["Bills due before then", "$" + fmt(billsT)]]});
   } else $("out2").innerHTML = `<div class="card"><p class="note" style="margin:0">Two answers and you're back in.</p></div>`;
+  $("saveHint").style.display = S.bills.length >= 2 && !S.linkSaved ? "block" : "none";
   $("chart").innerHTML = CHART.map(r => `<div class="item"><span class="nm">about $${r[0]} a day</span><span class="am">${r[2]} × $${r[1]}</span></div>`).join("");
 }
 function ordinal(n) { n = Number(n) || 0; const s = ["th", "st", "nd", "rd"], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); }
@@ -261,6 +269,22 @@ document.addEventListener("click", e => { const t = e.target;
 $("exp").onclick = () => { const b = new Blob([JSON.stringify(S, null, 1)], {type: "application/json"}); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "payday-calculator-backup.json"; a.click(); };
 $("imp").onchange = e => { const f = e.target.files[0]; if (!f) return; f.text().then(t => { try { const j = JSON.parse(t); if (j && Array.isArray(j.bills)) { S = Object.assign(S, j); save(); location.reload(); } else alert("That file isn't a Payday Calculator backup."); } catch (err) { alert("That file isn't a Payday Calculator backup."); } }); };
 $("wipe").onclick = () => { if (confirm("Clear all bills, jars and numbers on this phone?")) { localStorage.removeItem(KEY); location.reload(); } };
+// recovery link: the setup rides in the #hash (never sent to any server), so a bookmark or a text message can restore it
+const enc = o => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const dec = t => JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g, "+").replace(/_/g, "/")))));
+function setupLink() { const {bills, aside, rhythm, pay} = S; return location.origin + location.pathname + "#s=" + enc({bills, aside, rhythm, pay}); }
+async function shareLink() {
+  const url = setupLink(); S.linkSaved = true; save(); render();
+  try { if (navigator.share) { await navigator.share({title: "My Payday Calculator setup", url}); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(url); alert("Link copied. Paste it into Notes or text it to yourself."); } catch (e) { prompt("Copy this link and keep it somewhere safe:", url); }
+}
+$("lnk").onclick = shareLink; $("lnk2").onclick = shareLink;
+if (location.hash.startsWith("#s=")) {
+  try { const r = dec(location.hash.slice(3));
+    if (r && Array.isArray(r.bills) && (!S.bills.length || confirm("Put back the bills and jars from this link?"))) { S = Object.assign(S, r, {linkSaved: true}); save(); }
+  } catch (e) {}
+  history.replaceState(null, "", location.pathname);
+}
 if (!S.d0) { const t = new Date(); S.d0 = iso(t); S.d1 = iso(nextFrom(t, S.rhythm)); $("d0").value = S.d0; $("d1").value = S.d1; }
 render();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
