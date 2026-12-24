@@ -303,7 +303,7 @@ $("paste").onclick = () => { const t = prompt("Paste the setup link you saved:")
   } catch (e) { alert("That doesn't look like a Payday Calculator setup link."); } };
 // home screen hint: only in a normal browser tab, gone after "Got it"
 const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
-const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const isIOS = !/Android/.test(navigator.userAgent) && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 if (!standalone && !S.homeOk && location.protocol === "https:" && (isIOS || /Android/.test(navigator.userAgent))) {
   $("homeSteps").textContent = isIOS ? "In Safari: tap Share (on newer iPhones it's behind the ••• button), then Add to Home Screen, then Add."
                                      : "In Chrome: tap the ⋮ menu, then Add to Home screen or Install app.";
