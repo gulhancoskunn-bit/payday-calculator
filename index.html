@@ -238,7 +238,7 @@ function resultHTML(safe, days, extra) {
     <div class="big">$${fmt(safe)}</div>
     <div class="sub">${days} days until ${extra.next} · about $${Math.floor(c.perDay)} a day</div>
     <div class="coins">${coinsRow}</div>
-    ${c.per ? `<div class="sub">On your Coin Trail, draw your line under row ${c.per}.</div>` : ""}
+    ${c.per ? `<div class="sub">On your Coin Trail, that's ${c.per} ${c.per == 1 ? "coin" : "coins"} for each day.</div>` : ""}
     <div class="copy"><h3>Copy onto ${extra.where}</h3>${lines.map(l => `<div class="l"><span>${l[0]}</span><b>${l[1]}</b></div>`).join("")}</div></div>`;
 }
 
