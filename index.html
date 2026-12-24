@@ -83,6 +83,14 @@ details summary{font-size:14px;color:var(--ink2);cursor:pointer;margin-top:6px}
 
 <!-- ============ PAYDAY ============ -->
 <section class="view on" id="v-pay">
+<!-- ============ INSTALL HINT (browser only) ============ -->
+<div class="card" id="homeHint" style="display:none;background:var(--mint);border:none">
+  <p style="font-weight:700">Keep me one tap away</p>
+  <p class="note" id="homeSteps"></p>
+  <p class="note">Do this first, then type your numbers in the new icon: on iPhone and iPad it keeps its own copy.</p>
+  <button class="btn small soft" id="homeOk">Got it</button>
+</div>
+
   <div id="out"></div>
   <div class="card bar" style="--bar:var(--must)">
     <span class="chip c-must">1 · This paycheck</span>
@@ -149,6 +157,8 @@ details summary{font-size:14px;color:var(--ink2);cursor:pointer;margin-top:6px}
     <button class="btn small soft" id="lnk">Save my setup as a link</button>
     <button class="btn small line" id="exp">Save a backup file</button>
     <p class="note" id="lnkNote">The link holds your bills and jars inside itself. Bookmark it or text it to yourself: opening it puts everything back, on any phone. It is never sent to us.</p>
+    <button class="btn small line" id="paste">Paste my setup link</button>
+    <p class="note">Using the Home Screen icon? A saved link opens in your browser, not in the icon. Open the icon, come here and paste the link instead.</p>
     <label class="btn small line" style="display:inline-block;margin-top:8px">Load a backup<input type="file" id="imp" accept="application/json,.json" hidden></label>
     <button class="btn small line" id="wipe">Clear everything</button>
   </div>
@@ -160,7 +170,7 @@ details summary{font-size:14px;color:var(--ink2);cursor:pointer;margin-top:6px}
   </div>
   <div class="card">
     <details open><summary>Before you trust a number: honest notes</summary>
-      <p class="note"><b>What it does.</b> Plain arithmetic: your paycheck, minus the bills due before your next payday, minus what you set aside, split into coins a day. The same sum and the same Coin Chart as the planner.</p><p class="note"><b>What it does not do.</b> It does not connect to your bank, see your balance, move money or check that your numbers are right. The answer is only as right as what you type.</p><p class="note"><b>Where your numbers live.</b> Only on your device, in your browser. There is no account and nothing is sent to MethodInk or anyone else, so we can&#x27;t see, back up or recover your numbers.</p><p class="note"><b>If your browser clears them.</b> Browsers can delete saved site data (clearing history, a full phone, or Safari after weeks without a visit). Tap Save my setup as a link and keep that link: opening it puts your bills back. If both are gone, you type them again.</p><p class="note"><b>Where it runs.</b> In the browser of your phone, iPad or computer. It works offline after your first visit. It does not run on e-ink tablets.</p><p class="note"><b>A free extra.</b> It&#x27;s hosted on GitHub Pages and included at no cost. We keep it online but can&#x27;t promise it forever, so the planner never depends on it: the Coin Chart page does the same job on paper.</p>
+      <p class="note"><b>What it does.</b> Plain arithmetic: your paycheck, minus the bills due before your next payday, minus what you set aside, split into coins a day. The same sum and the same Coin Chart as the planner.</p><p class="note"><b>What it does not do.</b> It does not connect to your bank, see your balance, move money or check that your numbers are right. The answer is only as right as what you type.</p><p class="note"><b>Where your numbers live.</b> Only on your device, in your browser. There is no account and nothing is sent to MethodInk or anyone else, so we can&#x27;t see, back up or recover your numbers.</p><p class="note"><b>If your browser clears them.</b> Browsers can delete saved site data (clearing history, a full phone, or Safari after weeks without a visit). Tap Save my setup as a link and keep that link: opening it puts your bills back in your browser. In the Home Screen icon, use Paste my setup link in Settings. If both are gone, you type them again.</p><p class="note"><b>Where it runs.</b> In the browser of your phone, iPad or computer. It works offline after your first visit. It does not run on e-ink tablets.</p><p class="note"><b>A free extra.</b> It&#x27;s hosted on GitHub Pages and included at no cost. We keep it online but can&#x27;t promise it forever, so the planner never depends on it: the Coin Chart page does the same job on paper.</p>
       <p class="note"><b>Not financial advice.</b> Payday to Payday is a planning and tracking tool. It is not financial, tax, legal, credit or debt advice, and MethodInk is not a financial advisor. Every money decision, and what comes of it, is yours. If you are behind on rent, bills or debt, a nonprofit credit counselor can help (in the US, find one at nfcc.org).</p>
       <p class="note">Coins round down, so a small cushion is usually left over. That&#x27;s on purpose, not a mistake.</p>
     </details>
@@ -286,6 +296,20 @@ async function shareLink() {
   try { await navigator.clipboard.writeText(url); alert("Link copied. Paste it into Notes or text it to yourself."); } catch (e) { prompt("Copy this link and keep it somewhere safe:", url); }
 }
 $("lnk").onclick = shareLink; $("lnk2").onclick = shareLink;
+$("paste").onclick = () => { const t = prompt("Paste the setup link you saved:"); if (!t) return;
+  try { const r = dec(t.trim().split("#s=")[1]); if (!r || !Array.isArray(r.bills)) throw 0;
+    if (S.bills.length && !confirm("Replace the bills and jars here with the ones from this link?")) return;
+    S = Object.assign(S, r, {linkSaved: true}); save(); location.reload();
+  } catch (e) { alert("That doesn't look like a Payday Calculator setup link."); } };
+// home screen hint: only in a normal browser tab, gone after "Got it"
+const standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+if (!standalone && !S.homeOk && location.protocol === "https:" && (isIOS || /Android/.test(navigator.userAgent))) {
+  $("homeSteps").textContent = isIOS ? "In Safari: tap Share (on newer iPhones it's behind the ••• button), then Add to Home Screen, then Add."
+                                     : "In Chrome: tap the ⋮ menu, then Add to Home screen or Install app.";
+  $("homeHint").style.display = "block";
+}
+$("homeOk").onclick = () => { S.homeOk = true; save(); $("homeHint").style.display = "none"; };
 if (location.hash.startsWith("#s=")) {
   try { const r = dec(location.hash.slice(3));
     if (r && Array.isArray(r.bills) && (!S.bills.length || confirm("Put back the bills and jars from this link?"))) { S = Object.assign(S, r, {linkSaved: true}); save(); }
